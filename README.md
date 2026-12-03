@@ -35,13 +35,37 @@ defina a variável `LORDAO_DATA_DIR`.
 
 ## Publicar no Railway
 
-1. Envie o projeto para o GitHub (o repositório já está configurado em `origin`).
-2. Em <https://railway.app>, crie um projeto → **Deploy from GitHub repo** e escolha o repositório.
+Deploy em produção: <https://lordao-academic-production.up.railway.app>
+
+O serviço está no projeto `lordao-academic` do Railway, com:
+
+- volume persistente montado em `/data`;
+- variável `LORDAO_DATA_DIR=/data`;
+- healthcheck em `/api/health` (configurado em `railway.json`);
+- domínio público gerado pelo Railway.
+
+### Deploy automático
+
+Todo `push` na branch `main` publica uma nova versão via GitHub Actions
+(`.github/workflows/deploy.yml`). O workflow usa o secret `RAILWAY_REFRESH_TOKEN` para
+autenticar no Railway, empacota o projeto e envia para o serviço. Também pode ser
+disparado manualmente em **Actions → Deploy to Railway → Run workflow**.
+
+O secret `RAILWAY_REFRESH_TOKEN` é obrigatório e não deve ser commitado. Se ele expirar
+ou for revogado, renove a autorização e atualize o secret:
+
+```bash
+gh secret set RAILWAY_REFRESH_TOKEN --repo <dono>/<repo>
+```
+
+### Configuração manual (do zero)
+
+1. Crie um projeto no Railway e um serviço com o código deste repositório.
+2. Crie um volume montado em `/data` e, em *Variables*, defina `LORDAO_DATA_DIR=/data`.
+   Sem o volume, os dados são apagados a cada novo deploy.
 3. O Railway detecta o Node e usa o `railway.json` (start: `node backend/server.js`,
    healthcheck: `/api/health`).
-4. **Crie um volume** (aba *Volumes*) montado em `/data` e, em *Variables*, defina
-   `LORDAO_DATA_DIR=/data`. Sem o volume, os dados são apagados a cada novo deploy.
-5. Em *Settings → Networking*, clique em **Generate Domain** para obter o endereço público.
+4. Em *Settings → Networking*, gere o domínio público.
 
 O front-end e a API ficam na mesma origem, então não é preciso configurar CORS nem URL de API.
 
@@ -128,6 +152,7 @@ backend/server.js          servidor único: estáticos + autenticação + persis
 backend/store.js           banco JSON (usuários, sessões, solicitações)
 backend/auth.js            hash de senha, tokens e IDs
 railway.json               configuração de deploy no Railway
+.github/workflows/deploy.yml  deploy automático a cada push na main
 data/                      dados em tempo de execução (ignorado no git)
 identidade_visual/         materiais de marca recebidos (referência)
 ```
