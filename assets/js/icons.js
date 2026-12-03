@@ -76,12 +76,10 @@
     var withTagline = o.tagline === true;
     return '<div class="' + cls + '">' +
       '<span class="brand__mark" aria-hidden="true">' +
-        '<svg viewBox="0 0 48 48" fill="none" focusable="false">' +
-          '<path d="M24 12.6c-3.4-3-8.6-4-14-3.2v24.4c5.4-.8 10.6.2 14 3.2 3.4-3 8.6-4 14-3.2V9.4c-5.4-.8-10.6.2-14 3.2Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-          '<path d="M24 12.6v24.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>' +
-          '<path d="M15.5 16.8c2.3-.2 4.4.3 6.2 1.3M15.5 22c2.3-.2 4.4.3 6.2 1.3M15.5 27.2c2.3-.2 4.4.3 6.2 1.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>' +
-          '<path d="M32.5 16.8c2.3-.2 4.4.3 6.2 1.3M32.5 22c2.3-.2 4.4.3 6.2 1.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>' +
-        '</svg>' +
+        '<span class="brand__monogram">' +
+          '<span class="brand__monogram-l">L</span>' +
+          '<span class="brand__monogram-a">A</span>' +
+        '</span>' +
       '</span>' +
       '<span class="brand__text"><strong>Lordão</strong><span>Academic</span></span>' +
       (withTagline ? '<span class="brand__tagline">Conforto e acolhimento</span>' : '') +

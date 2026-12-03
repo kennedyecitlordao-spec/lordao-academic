@@ -1,0 +1,11 @@
+{
+  "name": "lordao-academic-backend",
+  "version": "1.0.0",
+  "description": "Back-end do Lordão Academic — Passo 1: API de autenticação",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "private": true
+}

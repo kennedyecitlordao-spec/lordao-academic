@@ -5,47 +5,58 @@ Interface responsiva, mobile-first, em português, construída a partir da ident
 `identidade_visual/` e dos requisitos das duas versões do SRS (`lordaoacademic_SRS_Enxuta.docx` e
 `Lordão Academic-srs-projeto-escolar.docx`).
 
-> **Escopo atual: apenas front-end.** Não há back-end. Todos os dados são mocks locais e o login é
-> simulado. Alterações feitas na demonstração (atividades, notas, turmas, usuários e notícias) ficam
-> salvas no `localStorage` do navegador. A integração com servidor/banco só começa depois da aprovação
-> do front-end.
+> **Escopo atual: front-end + back-end integrados (autenticação e persistência).** As telas usam os
+> dados de demonstração e salvam o estado via `/api/state`; a migração completa para um banco de
+> dados relacional será feita nos próximos passos.
 
 ---
 
 ## Como rodar
 
-Não há build, dependências ou `npm install`. É HTML/CSS/JS puro.
-
-**Opção 1 — servidor local (recomendado)**
+Requer Node.js 18+. Não há build nem dependências externas.
 
 ```bash
-python -m http.server 4173
+npm start
 ```
 
-Depois abra <http://localhost:4173>.
+Abre em <http://localhost:3000>. Um único processo (`backend/server.js`) serve o front-end e a API:
 
-**Opção 2 — abrir o arquivo direto**
+| Rota | Função |
+| --- | --- |
+| `POST /api/auth/login` | login por perfil |
+| `POST /api/auth/register` · `/forgot` · `/change-password` | cadastro e senha |
+| `GET/PUT /api/state` | estado da aplicação em `data/state.json` |
+| `POST /api/upload` · `GET /api/files/...` | anexos em `data/uploads/` |
+| `GET /api/boletim/:matricula` | boletim em PDF |
+| `GET /api/health` | verificação de saúde |
 
-Abra `index.html` no navegador. Funciona, mas alguns navegadores restringem `localStorage` em
-`file://`; prefira a opção 1.
+Os dados ficam em `data/` por padrão. Para usar outro diretório (ex.: um volume em produção),
+defina a variável `LORDAO_DATA_DIR`.
 
-O projeto também pode ser publicado em qualquer hospedagem estática (GitHub Pages, Netlify, Vercel).
+## Publicar no Railway
+
+1. Envie o projeto para o GitHub (o repositório já está configurado em `origin`).
+2. Em <https://railway.app>, crie um projeto → **Deploy from GitHub repo** e escolha o repositório.
+3. O Railway detecta o Node e usa o `railway.json` (start: `node backend/server.js`,
+   healthcheck: `/api/health`).
+4. **Crie um volume** (aba *Volumes*) montado em `/data` e, em *Variables*, defina
+   `LORDAO_DATA_DIR=/data`. Sem o volume, os dados são apagados a cada novo deploy.
+5. Em *Settings → Networking*, clique em **Generate Domain** para obter o endereço público.
+
+O front-end e a API ficam na mesma origem, então não é preciso configurar CORS nem URL de API.
 
 ---
 
 ## Entrar na demonstração
 
-Na tela de acesso escolha o **perfil** (Aluno, Professor ou Secretaria) e informe **qualquer usuário e
-qualquer senha** — não há validação de credencial porque não existe back-end. A sessão fica guardada em
-`localStorage`.
+Na tela de acesso escolha o **perfil** e informe o **login** e a **senha provisória** `lordao2026`.
+A autenticação é feita pela API do Passo 1.
 
-Perfis disponíveis:
-
-| Perfil      | Usuário de demonstração       | Contexto                                  |
-| ----------- | ----------------------------- | ----------------------------------------- |
-| Aluno       | Maria Clara Nunes (2º B)      | Agenda, atividades, notas e frequência     |
-| Professor   | Pedro Almeida (Matemática)    | Turmas, publicação de atividades, diário  |
-| Secretaria  | Ana Beatriz Lima              | Turmas, usuários e notícias da escola     |
+| Perfil      | Login         | Contexto                                  |
+| ----------- | ------------- | ----------------------------------------- |
+| Aluno       | maria.clara   | Agenda, atividades, notas e frequência     |
+| Professor   | pedro.almeida | Turmas, publicação de atividades, diário  |
+| Secretaria  | ana.lima      | Turmas, usuários e notícias da escola     |
 
 ---
 
@@ -91,10 +102,10 @@ Perfis disponíveis:
 
 | Elemento            | Valor                                                      |
 | ------------------- | ---------------------------------------------------------- |
-| Azul marinho        | `#182B5C` — cor primária da marca                           |
-| Lilás               | `#7469BC` — cor de apoio e destaque                         |
-| Azul acinzentado   | `#9AB5C1` — apoio e ilustrações                             |
-| Creme               | `#FFFEF4` — fundo claro e textos sobre as áreas escuras     |
+| Branco marfim       | `#F4EFE0` — cor principal do site                          |
+| Azul acizentado    | `#9AB5C1` — cor secundária                                 |
+| Roxo-violeta médio | `#7C6BB8` — detalhes e destaques                            |
+| Fundo escuro        | `#0A1624` — tema escuro da aplicação                        |
 | Fundo escuro        | `#0A1624` — tema escuro da aplicação                        |
 | Tipografia          | Raleway (interface) e Instrument Serif (títulos e tagline)  |
 
@@ -112,6 +123,12 @@ assets/js/icons.js         ícones em SVG inline e marca do logotipo
 assets/js/data.js          dados de demonstração (usuários, turmas, notas, notícias…)
 assets/js/app.js           roteamento, telas, modais, eventos e estado
 assets/img/favicon.svg     ícone da aplicação
+server.js                  atalho de compatibilidade -> backend/server.js
+backend/server.js          servidor único: estáticos + autenticação + persistência
+backend/store.js           banco JSON (usuários, sessões, solicitações)
+backend/auth.js            hash de senha, tokens e IDs
+railway.json               configuração de deploy no Railway
+data/                      dados em tempo de execução (ignorado no git)
 identidade_visual/         materiais de marca recebidos (referência)
 ```
 
@@ -119,7 +136,7 @@ identidade_visual/         materiais de marca recebidos (referência)
 
 ## Próximos passos (back-end)
 
-1. API de autenticação com os perfis aluno, professor e secretaria e senha provisória.
+1. ✅ API de autenticação com os perfis aluno, professor e secretaria e senha provisória (Passo 1).
 2. Persistência de usuários, turmas, atividades, notas, frequência e notícias.
 3. Regra de notificação de responsáveis sobre notas e frequência (ponto levantado no SRS).
 4. Upload real de arquivos (materiais e entregas) e geração de boletim em PDF.

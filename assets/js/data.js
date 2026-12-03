@@ -28,7 +28,7 @@
       shortName: 'Maria',
       matricula: '2026-0142',
       turma: '2º B',
-      turno: 'Manhã',
+      turno: 'Integral',
       email: 'maria.clara@lordao.edu.br',
       initials: 'MC',
       since: 'Fevereiro de 2025'
@@ -167,7 +167,13 @@
       aula('09:10', '09:30', 'intervalo', 'Intervalo', 'Pátio', { break: true }),
       aula('09:30', '10:20', 'biologia', 'Profª Melissa Rocha', 'Lab. 02'),
       aula('10:20', '11:10', 'historia', 'Prof. Kennedy Souza', 'Sala 12'),
-      aula('11:10', '12:00', 'geografia', 'Prof. Sameque Dias', 'Sala 12')
+      aula('11:10', '12:00', 'geografia', 'Prof. Sameque Dias', 'Sala 12'),
+      aula('12:00', '13:20', 'intervalo', 'Almoço', 'Refeitório', { break: true }),
+      aula('13:20', '14:10', 'quimica', 'Profª Melissa Rocha', 'Lab. 01'),
+      aula('14:10', '15:00', 'fisica', 'Prof. Kennedy Souza', 'Sala 12'),
+      aula('15:00', '15:20', 'intervalo', 'Lanche', 'Pátio', { break: true }),
+      aula('15:20', '16:10', 'edfisica', 'Prof. Kennedy Souza', 'Quadra'),
+      aula('16:10', '17:00', 'ingles', 'Prof. Sameque Dias', 'Sala 12')
     ],
     ter: [
       aula('07:30', '08:20', 'matematica', 'Prof. Pedro Almeida', 'Sala 12'),
@@ -175,7 +181,13 @@
       aula('09:10', '09:30', 'intervalo', 'Intervalo', 'Pátio', { break: true }),
       aula('09:30', '10:20', 'portugues', 'Profª Ysllayne Costa', 'Sala 12'),
       aula('10:20', '11:10', 'filosofia', 'Profª Melissa Rocha', 'Sala 12'),
-      aula('11:10', '12:00', 'ingles', 'Prof. Sameque Dias', 'Sala 12')
+      aula('11:10', '12:00', 'ingles', 'Prof. Sameque Dias', 'Sala 12'),
+      aula('12:00', '13:20', 'intervalo', 'Almoço', 'Refeitório', { break: true }),
+      aula('13:20', '14:10', 'historia', 'Prof. Kennedy Souza', 'Sala 12'),
+      aula('14:10', '15:00', 'geografia', 'Prof. Sameque Dias', 'Sala 12'),
+      aula('15:00', '15:20', 'intervalo', 'Lanche', 'Pátio', { break: true }),
+      aula('15:20', '16:10', 'quimica', 'Profª Melissa Rocha', 'Lab. 01'),
+      aula('16:10', '17:00', 'artes', 'Profª Melissa Rocha', 'Ateliê')
     ],
     qua: [
       aula('07:30', '08:20', 'redacao', 'Profª Ysllayne Costa', 'Sala 12'),
@@ -183,7 +195,13 @@
       aula('09:10', '09:30', 'intervalo', 'Intervalo', 'Pátio', { break: true }),
       aula('09:30', '10:20', 'quimica', 'Profª Melissa Rocha', 'Lab. 01'),
       aula('10:20', '11:10', 'matematica', 'Prof. Pedro Almeida', 'Sala 12'),
-      aula('11:10', '12:00', 'edfisica', 'Prof. Kennedy Souza', 'Quadra')
+      aula('11:10', '12:00', 'edfisica', 'Prof. Kennedy Souza', 'Quadra'),
+      aula('12:00', '13:20', 'intervalo', 'Almoço', 'Refeitório', { break: true }),
+      aula('13:20', '14:10', 'biologia', 'Profª Melissa Rocha', 'Lab. 02'),
+      aula('14:10', '15:00', 'filosofia', 'Profª Melissa Rocha', 'Sala 12'),
+      aula('15:00', '15:20', 'intervalo', 'Lanche', 'Pátio', { break: true }),
+      aula('15:20', '16:10', 'sociologia', 'Prof. Sameque Dias', 'Sala 12'),
+      aula('16:10', '17:00', 'fisica', 'Prof. Kennedy Souza', 'Sala 12')
     ],
     qui: [
       aula('07:30', '08:20', 'geografia', 'Prof. Sameque Dias', 'Sala 12'),
@@ -191,7 +209,13 @@
       aula('09:10', '09:30', 'intervalo', 'Intervalo', 'Pátio', { break: true }),
       aula('09:30', '10:20', 'biologia', 'Profª Melissa Rocha', 'Lab. 02'),
       aula('10:20', '11:10', 'historia', 'Prof. Kennedy Souza', 'Sala 12'),
-      aula('11:10', '12:00', 'filosofia', 'Profª Melissa Rocha', 'Sala 12')
+      aula('11:10', '12:00', 'filosofia', 'Profª Melissa Rocha', 'Sala 12'),
+      aula('12:00', '13:20', 'intervalo', 'Almoço', 'Refeitório', { break: true }),
+      aula('13:20', '14:10', 'portugues', 'Profª Ysllayne Costa', 'Sala 12'),
+      aula('14:10', '15:00', 'literatura', 'Profª Ysllayne Costa', 'Sala 12'),
+      aula('15:00', '15:20', 'intervalo', 'Lanche', 'Pátio', { break: true }),
+      aula('15:20', '16:10', 'quimica', 'Profª Melissa Rocha', 'Lab. 01'),
+      aula('16:10', '17:00', 'edfisica', 'Prof. Kennedy Souza', 'Quadra')
     ],
     sex: [
       aula('07:30', '08:20', 'portugues', 'Profª Ysllayne Costa', 'Sala 12'),
@@ -199,7 +223,13 @@
       aula('09:10', '09:30', 'intervalo', 'Intervalo', 'Pátio', { break: true }),
       aula('09:30', '10:20', 'fisica', 'Prof. Kennedy Souza', 'Sala 12'),
       aula('10:20', '11:10', 'sociologia', 'Prof. Sameque Dias', 'Sala 12'),
-      aula('11:10', '12:00', 'artes', 'Profª Melissa Rocha', 'Ateliê')
+      aula('11:10', '12:00', 'artes', 'Profª Melissa Rocha', 'Ateliê'),
+      aula('12:00', '13:20', 'intervalo', 'Almoço', 'Refeitório', { break: true }),
+      aula('13:20', '14:10', 'matematica', 'Prof. Pedro Almeida', 'Sala 12'),
+      aula('14:10', '15:00', 'historia', 'Prof. Kennedy Souza', 'Sala 12'),
+      aula('15:00', '15:20', 'intervalo', 'Lanche', 'Pátio', { break: true }),
+      aula('15:20', '16:10', 'filosofia', 'Profª Melissa Rocha', 'Sala 12'),
+      aula('16:10', '17:00', 'quimica', 'Profª Melissa Rocha', 'Lab. 01')
     ]
   };
 
@@ -366,7 +396,7 @@
   ];
 
   var teacher = {
-    stats: { aulasHoje: 4, paraCorrigir: 12, turmas: 3 },
+    stats: { aulasHoje: 4, paraCorrigir: 12, turmas: 9 },
     today: [
       { time: '07:30', end: '08:20', turma: '2º B', subject: 'matematica', room: 'Sala 12', topic: 'Função afim — revisão' },
       { time: '08:20', end: '09:10', turma: '3º A', subject: 'matematica', room: 'Sala 08', topic: 'Trigonometria' },
@@ -374,9 +404,15 @@
       { time: '13:30', end: '14:20', turma: '1º C', subject: 'matematica', room: 'Sala 05', topic: 'Conjuntos numéricos' }
     ],
     classes: [
-      { id: '2b', name: '2º B', turno: 'Manhã', students: 32, media: 8.1, freq: 96, room: 'Sala 12', next: 'Hoje, 07:30', color: '#6FA8DC' },
-      { id: '3a', name: '3º A', turno: 'Manhã', students: 28, media: 7.6, freq: 93, room: 'Sala 08', next: 'Hoje, 08:20', color: '#9C8FE0' },
-      { id: '1c', name: '1º C', turno: 'Tarde', students: 30, media: 7.9, freq: 95, room: 'Sala 05', next: 'Hoje, 13:30', color: '#74C69D' }
+      { id: '1a', name: '1º A', turno: 'Integral', students: 32, media: 8.0, freq: 95, room: 'Sala 01', next: 'Hoje, 07:30', color: '#9C8FE0' },
+      { id: '1b', name: '1º B', turno: 'Integral', students: 31, media: 7.9, freq: 94, room: 'Sala 02', next: 'Hoje, 08:20', color: '#A3A7E8' },
+      { id: '1c', name: '1º C', turno: 'Integral', students: 30, media: 7.9, freq: 95, room: 'Sala 05', next: 'Hoje, 13:30', color: '#74C69D' },
+      { id: '1d', name: '1º D', turno: 'Integral', students: 30, media: 7.8, freq: 94, room: 'Sala 09', next: 'Hoje, 14:00', color: '#D49AC6' },
+      { id: '2a', name: '2º A', turno: 'Integral', students: 33, media: 8.0, freq: 96, room: 'Sala 03', next: 'Hoje, 09:30', color: '#6FA8DC' },
+      { id: '2b', name: '2º B', turno: 'Integral', students: 32, media: 8.1, freq: 96, room: 'Sala 12', next: 'Hoje, 07:30', color: '#6FA8DC' },
+      { id: '3a', name: '3º A', turno: 'Integral', students: 28, media: 7.6, freq: 93, room: 'Sala 08', next: 'Hoje, 08:20', color: '#9C8FE0' },
+      { id: '3b', name: '3º B', turno: 'Integral', students: 29, media: 7.5, freq: 92, room: 'Sala 10', next: 'Hoje, 15:00', color: '#E0A96D' },
+      { id: '3c', name: '3º C', turno: 'Integral', students: 29, media: 7.4, freq: 91, room: 'Sala 11', next: 'Hoje, 16:00', color: '#8FD0B5' }
     ],
     published: [
       { id: 'p1', title: 'Funções afim — lista 04', turma: '2º B', due: '24 out', delivered: 21, total: 32, status: 'aberta' },
@@ -429,14 +465,15 @@
   var secretary = {
     stats: { classes: 24, students: 780, teachers: 42, news: 6 },
     classes: [
-      { id: '1a', name: '1º A', turno: 'Manhã', students: 32, teacher: 'Ysllayne Costa', status: 'Ativa' },
-      { id: '1b', name: '1º B', turno: 'Manhã', students: 31, teacher: 'Kennedy Souza', status: 'Ativa' },
-      { id: '1c', name: '1º C', turno: 'Tarde', students: 30, teacher: 'Pedro Almeida', status: 'Ativa' },
-      { id: '2a', name: '2º A', turno: 'Manhã', students: 33, teacher: 'Melissa Rocha', status: 'Ativa' },
-      { id: '2b', name: '2º B', turno: 'Manhã', students: 32, teacher: 'Pedro Almeida', status: 'Ativa' },
-      { id: '2c', name: '2º C', turno: 'Tarde', students: 30, teacher: 'Sameque Dias', status: 'Ativa' },
-      { id: '3a', name: '3º A', turno: 'Manhã', students: 28, teacher: 'Pedro Almeida', status: 'Ativa' },
-      { id: '3b', name: '3º B', turno: 'Tarde', students: 29, teacher: 'Ysllayne Costa', status: 'Ativa' }
+      { id: '1a', name: '1º A', turno: 'Integral', students: 32, teacher: 'Ysllayne Costa', status: 'Ativa' },
+      { id: '1b', name: '1º B', turno: 'Integral', students: 31, teacher: 'Kennedy Souza', status: 'Ativa' },
+      { id: '1c', name: '1º C', turno: 'Integral', students: 30, teacher: 'Pedro Almeida', status: 'Ativa' },
+      { id: '1d', name: '1º D', turno: 'Integral', students: 30, teacher: 'Sameque Dias', status: 'Ativa' },
+      { id: '2a', name: '2º A', turno: 'Integral', students: 33, teacher: 'Melissa Rocha', status: 'Ativa' },
+      { id: '2b', name: '2º B', turno: 'Integral', students: 32, teacher: 'Pedro Almeida', status: 'Ativa' },
+      { id: '3a', name: '3º A', turno: 'Integral', students: 28, teacher: 'Pedro Almeida', status: 'Ativa' },
+      { id: '3b', name: '3º B', turno: 'Integral', students: 29, teacher: 'Ysllayne Costa', status: 'Ativa' },
+      { id: '3c', name: '3º C', turno: 'Integral', students: 29, teacher: 'Melissa Rocha', status: 'Ativa' }
     ],
     accounts: [
       { name: 'Maria Clara Nunes', login: 'maria.nunes', role: 'Aluno', turma: '2º B', status: 'Ativo', created: '12 fev 2026' },

@@ -20,3 +20,8 @@ _preview.html
 node_modules/
 dist/
 build/
+
+# Dados gerados em tempo de execução (banco JSON, estado e uploads)
+backend/data/
+data/
+*.log

@@ -14,7 +14,21 @@
   var toastRoot = document.getElementById('toast-root');
 
   var SUBJECTS = D.subjects;
-  var STORE = { theme: 'lordao.theme', session: 'lordao.session', prefs: 'lordao.prefs', data: 'lordao.data.v1' };
+  var STORE = { theme: 'lordao.theme.v3', session: 'lordao.session', prefs: 'lordao.prefs', data: 'lordao.data.v1' };
+  // Em produção a API é servida na mesma origem. No desenvolvimento local com o
+  // servidor antigo (porta 4173) o back-end roda separado na porta 3000.
+  var API_BASE = window.LORDAO_API_BASE || (
+    (location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port === '4173'
+      ? 'http://localhost:3000'
+      : ''
+  );
+  function apiFetch(path, options) {
+    options = options || {};
+    var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+    var session = state.session;
+    if (session && session.token) headers.Authorization = 'Bearer ' + session.token;
+    return fetch(API_BASE + path, Object.assign({}, options, { headers: headers }));
+  }
 
   function readJSON(key, fallback) {
     try {
@@ -57,6 +71,10 @@
   var seed = defaultData();
   var saved = readJSON(STORE.data, null);
   if (!saved || saved.v !== 1) saved = null;
+  // Migração: todas as turmas passam a ter turno Integral
+  if (saved && Array.isArray(saved.classes)) {
+    saved.classes.forEach(function (c) { if (c) c.turno = 'Integral'; });
+  }
 
   function persisted(key, fallback) {
     return saved && saved[key] != null ? saved[key] : fallback;
@@ -74,6 +92,8 @@
     teacherFilter: 'todas',
     diaryClass: '2b',
     diaryTab: 'notas',
+    diaryPeriod: 1,
+    diaryConsecutive: false,
     attendance: persisted('attendance', seed.attendance),
     prefs: readJSON(STORE.prefs, { activities: true, grades: true, email: false }),
     confirmAction: null,
@@ -90,24 +110,37 @@
   };
 
   function persistData() {
+    var payload = {
+      v: 1,
+      activities: state.activities,
+      notifications: state.notifications,
+      news: state.news,
+      managedNews: state.managedNews,
+      accounts: state.accounts,
+      classes: state.classes,
+      published: state.published,
+      students: state.students,
+      grades: state.grades,
+      attendance: state.attendance
+    };
     try {
-      localStorage.setItem(STORE.data, JSON.stringify({
-        v: 1,
-        activities: state.activities,
-        notifications: state.notifications,
-        news: state.news,
-        managedNews: state.managedNews,
-        accounts: state.accounts,
-        classes: state.classes,
-        published: state.published,
-        students: state.students,
-        grades: state.grades,
-        attendance: state.attendance
-      }));
+      localStorage.setItem(STORE.data, JSON.stringify(payload));
     } catch (e) { /* modo demonstração sem armazenamento */ }
+    // Sincronização com o back-end (Passo 2), quando disponível
+    try {
+      fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .catch(function () { /* servidor indisponível: mantém localStorage */ });
+    } catch (e) { /* fetch indisponível */ }
   }
 
-  if (!state.session || !D.users[state.session.role]) state.session = null;
+  if (state.session && state.session.user && state.session.user.profile) {
+    // sessão vinda da API: garante role
+    if (!state.session.role) state.session.role = state.session.user.role;
+  } else if (state.session && state.session.role && D.users[state.session.role]) {
+    // sessão legada de demonstração: mantém
+  } else {
+    state.session = null;
+  }
 
   /* ---------- Helpers ---------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -136,7 +169,7 @@
   }
 
   function subject(key) {
-    return SUBJECTS[key] || { name: key || 'Disciplina', color: '#8C81D9' };
+    return SUBJECTS[key] || { name: key || 'Disciplina', color: '#7C6BB8' };
   }
 
   function subjectDot(key) {
@@ -217,7 +250,11 @@
     };
   }
 
-  function currentUser() { return D.users[state.session.role]; }
+  function currentUser() {
+    if (state.session && state.session.user && state.session.user.profile) return state.session.user.profile;
+    if (state.session && state.session.role && D.users[state.session.role]) return D.users[state.session.role];
+    return null;
+  }
 
   function route() {
     var raw = (location.hash || '').replace(/^#\/?/, '').trim();
@@ -240,7 +277,7 @@
     document.documentElement.setAttribute('data-theme', state.theme);
     try { localStorage.setItem(STORE.theme, state.theme); } catch (e) { /* armazenamento indisponível */ }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0A1522' : '#F4F0E6');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#000000' : '#F4EFE0');
     $$('.js-theme-toggle').forEach(function (btn) {
       btn.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
       btn.setAttribute('aria-label', state.theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
@@ -448,7 +485,7 @@
             '<button type="button" class="btn btn--outline btn--block" data-action="open-modal" data-modal="register">Criar minha conta</button>' +
 
             '<div class="auth__demo mt-16">' + icon('info') +
-              '<span><strong>Ambiente de demonstração.</strong> Entre com qualquer usuário e senha para explorar o perfil de <strong id="demo-role">' + D.users[state.loginRole].roleLabel + '</strong>.</span>' +
+              '<span><strong>Ambiente de demonstração.</strong> Use o login e a senha provisória <strong>lordao2026</strong> para o perfil de <strong id="demo-role">' + D.users[state.loginRole].roleLabel + '</strong> (logins: maria.clara, pedro.almeida, ana.lima).</span>' +
             '</div>' +
             '<p class="auth__foot">Ao entrar, você concorda com as diretrizes de uso da escola.</p>' +
           '</div>' +
@@ -1008,7 +1045,7 @@
         '<div class="card" style="padding:0">' +
           '<div class="row-between" style="padding:18px 20px 12px;flex-wrap:wrap;gap:10px">' +
             '<div><h2 style="font-size:16px">Boletim por disciplina</h2><p class="small muted mt-0">2º bimestre em andamento · B4 ainda não lançado</p></div>' +
-            '<button type="button" class="btn btn--outline btn--sm" data-action="toast" data-message="O boletim em PDF será gerado após a integração com a secretaria." data-tone="info">' + icon('download') + 'Baixar boletim</button>' +
+            '<a class="btn btn--outline btn--sm" href="/api/boletim/' + encodeURIComponent(D.users.aluno.matricula) + '" target="_blank" rel="noopener">' + icon('download') + 'Baixar boletim (PDF)</a>' +
           '</div>' +
           '<div class="table-wrap" style="border:0;border-radius:0">' +
             '<table class="table table--grades"><thead><tr><th>Disciplina</th><th style="text-align:center">1º</th><th style="text-align:center">2º</th><th style="text-align:center">3º</th><th style="text-align:center">4º</th><th style="text-align:center">Média</th><th style="text-align:center">Freq.</th><th>Situação</th></tr></thead>' +
@@ -1255,14 +1292,18 @@
     return values.length ? values.reduce(function (a, b) { return a + Number(b); }, 0) / values.length : 0;
   }
 
-  function attendanceFor(classId, idx) {
-    var key = classId + ':' + idx;
-    return state.attendance[key] || 'presente';
+  function attendanceFor(classId, period, idx) {
+    period = period || state.diaryPeriod || 1;
+    var key = classId + ':' + period + ':' + idx;
+    if (state.attendance[key]) return state.attendance[key];
+    // compatibilidade com registros antigos (sem período)
+    var legacy = state.attendance[classId + ':' + idx];
+    return legacy || 'presente';
   }
 
   function pageTeacherDiary() {
     var cls = diaryClass();
-    var students = state.students[cls.id] || [];
+    var students = state.students[cls.id] || state.students['2b'] || [];
     var isGrades = state.diaryTab !== 'frequencia';
 
     var gradeRows = students.map(function (st, i) {
@@ -1279,25 +1320,38 @@
       '</tr>';
     }).join('');
 
+    var basePeriod = state.diaryPeriod || 1;
+    var showPeriods = (state.diaryConsecutive && basePeriod < 9) ? [basePeriod, basePeriod + 1] : [basePeriod];
+
     var present = 0, absent = 0, justified = 0;
     students.forEach(function (st, i) {
-      var a = attendanceFor(cls.id, i);
+      var a = attendanceFor(cls.id, basePeriod, i);
       if (a === 'presente') present++;
       else if (a === 'ausente') absent++;
       else justified++;
     });
 
     var attendanceRows = students.map(function (st, i) {
-      var status = attendanceFor(cls.id, i);
+      var presenceCells = showPeriods.map(function (p) {
+        var stp = attendanceFor(cls.id, p, i);
+        return '<td class="td-num"><div class="small muted" style="margin-bottom:4px;text-align:center">' + p + 'º</div><span class="attendance-actions">' +
+          '<button type="button" class="att-btn' + (stp === 'presente' ? ' is-present' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-period="' + p + '" data-status="presente" aria-pressed="' + (stp === 'presente') + '">P</button>' +
+          '<button type="button" class="att-btn' + (stp === 'ausente' ? ' is-absent' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-period="' + p + '" data-status="ausente" aria-pressed="' + (stp === 'ausente') + '">F</button>' +
+          '<button type="button" class="att-btn' + (stp === 'justificada' ? ' is-justified' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-period="' + p + '" data-status="justificada" aria-pressed="' + (stp === 'justificada') + '">J</button>' +
+        '</span></td>';
+      }).join('');
+
+      var statuses = showPeriods.map(function (p) { return attendanceFor(cls.id, p, i); });
+      var allSame = statuses.every(function (s) { return s === statuses[0]; });
+      var combinedStatus = allSame ? statuses[0] : 'misto';
+      var statusLabel = combinedStatus === 'presente' ? 'Presente' : combinedStatus === 'ausente' ? 'Falta' : combinedStatus === 'justificada' ? 'Justificada' : 'Misto';
+      var statusCls = combinedStatus === 'presente' ? 'success' : combinedStatus === 'ausente' ? 'danger' : combinedStatus === 'justificada' ? 'warn' : 'brand';
+
       return '<tr>' +
         '<td class="td-num muted">' + (i + 1) + '</td>' +
         '<td><div class="cell-user">' + avatar(st.name, 'avatar--sm') + '<div><div class="cell-user__name">' + esc(st.name) + '</div><div class="cell-user__sub">' + esc(st.matricula) + '</div></div></div></td>' +
-        '<td class="td-num"><span class="attendance-actions">' +
-          '<button type="button" class="att-btn' + (status === 'presente' ? ' is-present' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-status="presente" aria-pressed="' + (status === 'presente') + '">P</button>' +
-          '<button type="button" class="att-btn' + (status === 'ausente' ? ' is-absent' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-status="ausente" aria-pressed="' + (status === 'ausente') + '">F</button>' +
-          '<button type="button" class="att-btn' + (status === 'justificada' ? ' is-justified' : '') + '" data-action="att" data-class="' + cls.id + '" data-idx="' + i + '" data-status="justificada" aria-pressed="' + (status === 'justificada') + '">J</button>' +
-        '</span></td>' +
-        '<td><span class="status status--' + (status === 'presente' ? 'success' : status === 'ausente' ? 'danger' : 'warn') + '">' + (status === 'presente' ? 'Presente' : status === 'ausente' ? 'Falta' : 'Justificada') + '</span></td>' +
+        presenceCells +
+        '<td><span class="status status--' + statusCls + '">' + statusLabel + (showPeriods.length > 1 ? ' · ' + showPeriods.join('º e ') + 'º' : '') + '</span></td>' +
       '</tr>';
     }).join('');
 
@@ -1333,7 +1387,14 @@
           (isGrades
             ? '<div class="table-wrap" style="border:0;border-radius:0"><table class="table table--diary" id="grade-table"><thead><tr><th>#</th><th>Estudante</th><th style="text-align:center">1º</th><th style="text-align:center">2º</th><th style="text-align:center">3º</th><th style="text-align:center">4º</th><th style="text-align:center">Média</th><th>Situação</th></tr></thead><tbody>' + gradeRows + '</tbody></table></div>' +
               '<div class="table-foot"><span>As alterações são mantidas nesta demonstração.</span><span>Média mínima: 7,0</span></div>'
-            : '<div class="table-wrap" style="border:0;border-radius:0"><table class="table table--diary"><thead><tr><th>#</th><th>Estudante</th><th style="text-align:center">Presença</th><th>Situação</th></tr></thead><tbody>' + attendanceRows + '</tbody></table></div>' +
+            : '<div style="padding:14px 20px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)">' +
+              '<div class="flex-wrap" style="gap:8px;align-items:center"><label class="small muted" for="diary-period">Horário</label>' +
+              '<select class="select" id="diary-period" style="min-height:36px;font-size:12.5px;width:auto" data-action="diary-period">' +
+              Array.from({ length: 9 }, function (_, i) { return '<option value="' + (i + 1) + '"' + (state.diaryPeriod === i + 1 ? ' selected' : '') + '>' + (i + 1) + 'º horário</option>'; }).join('') +
+              '</select></div>' +
+              '<label class="checkbox" style="margin:0;font-size:12.5px;font-weight:700;padding:6px 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:' + (state.diaryConsecutive ? 'var(--brand-tint)' : 'transparent') + '"><input type="checkbox" style="width:16px;height:16px" data-action="diary-consecutive"' + (state.diaryConsecutive ? ' checked' : '') + ' /> 2 aulas seguidas</label>' +
+              '</div>' +
+              '<div class="table-wrap" style="border:0;border-radius:0"><table class="table table--diary"><thead><tr><th>#</th><th>Estudante</th>' + showPeriods.map(function (p) { return '<th style="text-align:center">' + p + 'º horário</th>'; }).join('') + '<th>Situação</th></tr></thead><tbody>' + attendanceRows + '</tbody></table></div>' +
               '<div class="table-foot"><span id="att-summary">' + present + ' presentes · ' + absent + ' faltas · ' + justified + ' justificadas</span>' +
               '<span class="flex-wrap" style="gap:8px"><span class="status status--success">P = presente</span><span class="status status--danger">F = falta</span><span class="status status--warn">J = justificada</span></span></div>') +
         '</div>' +
@@ -1392,7 +1453,7 @@
           '<div class="hero__next">' +
             '<p class="hero__next-label">' + icon('calendar') + 'Hoje na escola</p>' +
             '<p class="hero__next-subject">' + icon('users') + ' ' + totals.classes + ' turmas ativas</p>' +
-            '<p class="hero__next-meta">Manhã e tarde · ' + totals.teachers + ' professores</p>' +
+            '<p class="hero__next-meta">Turno integral · ' + totals.teachers + ' professores</p>' +
             '<p class="hero__next-time">' + icon('check-circle') + ' 2026 em curso</p>' +
           '</div>' +
         '</div>' +
@@ -1466,10 +1527,8 @@
      ====================================================================== */
   function pageSecretaryClasses() {
     var totals = secretaryTotals();
-    var manha = state.classes.filter(function (c) { return c.turno === 'Manhã'; });
-    var tarde = state.classes.filter(function (c) { return c.turno === 'Tarde'; });
-    var manhaStudents = manha.reduce(function (sum, c) { return sum + Number(c.students || 0); }, 0);
-    var tardeStudents = tarde.reduce(function (sum, c) { return sum + Number(c.students || 0); }, 0);
+    var integral = state.classes.filter(function (c) { return c.turno === 'Integral'; });
+    var integralStudents = integral.reduce(function (sum, c) { return sum + Number(c.students || 0); }, 0);
     var average = state.classes.length ? (totals.students / state.classes.length).toFixed(1).replace('.', ',') : '0,0';
     var rows = state.classes.map(function (c) {
       return '<tr data-search="' + esc((c.name + ' ' + c.turno + ' ' + c.teacher).toLowerCase()) + '">' +
@@ -1509,8 +1568,8 @@
       '</section>' +
 
       '<section class="grid grid--3">' +
-        '<div class="mini-card"><p class="mini-card__label">Turno da manhã</p><p class="mini-card__value">' + manha.length + ' turmas</p><p class="small muted">' + manhaStudents + ' estudantes</p></div>' +
-        '<div class="mini-card"><p class="mini-card__label">Turno da tarde</p><p class="mini-card__value">' + tarde.length + ' turmas</p><p class="small muted">' + tardeStudents + ' estudantes</p></div>' +
+        '<div class="mini-card"><p class="mini-card__label">Turno integral</p><p class="mini-card__value">' + integral.length + ' turmas</p><p class="small muted">' + integralStudents + ' estudantes</p></div>' +
+        '<div class="mini-card"><p class="mini-card__label">Total de turmas</p><p class="mini-card__value">' + state.classes.length + '</p><p class="small muted">' + totals.students + ' estudantes</p></div>' +
         '<div class="mini-card"><p class="mini-card__label">Média de estudantes</p><p class="mini-card__value">' + average + '</p><p class="small muted">por turma</p></div>' +
       '</section>';
   }
@@ -1925,7 +1984,7 @@
       '<p class="detail-text">' + esc(a.description) + '</p>' +
       (a.attachment
         ? '<div class="attachment"><span class="attachment__icon">' + icon('file-text') + '</span><div><p class="attachment__name">' + esc(a.attachment) + '</p><p class="attachment__size">' + esc(a.attachmentSize || '') + '</p></div>' +
-          '<button type="button" class="icon-btn icon-btn--ghost" data-action="toast" data-message="Download disponível após a integração com o armazenamento." data-tone="info" aria-label="Baixar anexo">' + icon('download') + '</button></div>'
+          (a.attachmentUrl ? '<a class="icon-btn icon-btn--ghost" href="' + esc(a.attachmentUrl) + '" target="_blank" rel="noopener" aria-label="Baixar anexo">' + icon('download') + '</a></div>' : '<button type="button" class="icon-btn icon-btn--ghost" data-action="toast" data-message="Download disponível após a integração com o armazenamento." data-tone="info" aria-label="Baixar anexo">' + icon('download') + '</button></div>')
         : '') +
       (isDone
         ? '<div class="card card--tint mt-16" style="padding:14px"><div class="row-between"><span class="small muted">Entregue em ' + esc(a.submittedAt || a.dueFull) + '</span>' +
@@ -1934,8 +1993,9 @@
           ? '<div class="card card--tint mt-16" style="padding:14px"><div class="row-between"><span class="small muted">O prazo de entrega foi encerrado. Procure o professor para orientações.</span><span class="tag tag--danger">Em atraso</span></div></div>'
           : '<div class="field mt-16"><label class="field__label" for="comment">Comentário para o professor (opcional)</label>' +
             '<textarea class="textarea" id="comment" name="comentario" placeholder="Escreva uma observação sobre a sua entrega..."></textarea></div>' +
-            '<div class="flex-wrap mt-12"><button type="button" class="btn btn--outline btn--sm" data-action="toast" data-message="Seleção de arquivo disponível após a integração com o armazenamento." data-tone="info">' + icon('paperclip') + 'Anexar arquivo</button>' +
-            '<span class="small muted">PDF, DOCX ou imagem · até 10 MB</span></div>');
+            '<div class="field mt-12"><label class="field__label" for="submit-file">Anexo (opcional)</label>' +
+            '<input type="file" id="submit-file" name="arquivo" class="input" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" />' +
+            '<span class="field__hint">PDF, DOCX ou imagem · até 10 MB</span></div>');
 
     if (isDone || isLate) {
       openModal(modalShell({
@@ -1959,7 +2019,7 @@
 
   function modalClassStudents(id) {
     var cls = D.teacher.classes.filter(function (c) { return c.id === id; })[0] || D.teacher.classes[0];
-    var students = state.students[cls.id] || [];
+    var students = state.students[cls.id] || state.students['2b'] || [];
     var avg = students.length ? students.reduce(function (acc, st) { return acc + studentRowAverage(st); }, 0) / students.length : cls.media;
     openModal(modalShell({
       title: cls.name + ' · estudantes',
@@ -2029,6 +2089,7 @@
             '<div class="field"><label class="field__label" for="act-type">Formato</label><select class="select" id="act-type" name="formato"><option>Lista</option><option>Trabalho</option><option>Relatório</option><option>Desafio</option></select></div>' +
           '</div>' +
           '<div class="field"><label class="field__label" for="act-desc">Orientações</label><textarea class="textarea" id="act-desc" name="descricao" placeholder="Descreva o que os estudantes devem fazer..." required></textarea></div>' +
+'<div class="field"><label class="field__label" for="act-file">Anexo (opcional)</label><input type="file" id="act-file" name="arquivo" class="input" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" /><span class="field__hint">PDF, DOCX ou imagem · até 10 MB</span></div>' +
         '</div>',
       foot: '<button type="button" class="btn btn--outline" data-action="close-modal">Cancelar</button><button type="submit" class="btn btn--brand">' + icon('send') + 'Publicar atividade</button>'
     }));
@@ -2069,7 +2130,7 @@
         '<div class="form-grid">' +
           '<div class="field"><label class="field__label" for="class-name">Nome da turma</label><input class="input" id="class-name" name="nome" placeholder="Ex.: 1º D" required /></div>' +
           '<div class="form-grid form-grid--2">' +
-            '<div class="field"><label class="field__label" for="class-turno">Turno</label><select class="select" id="class-turno" name="turno"><option>Manhã</option><option>Tarde</option></select></div>' +
+            '<div class="field"><label class="field__label" for="class-turno">Turno</label><select class="select" id="class-turno" name="turno"><option selected>Integral</option><option>Manhã</option><option>Tarde</option></select></div>' +
             '<div class="field"><label class="field__label" for="class-students">Nº de estudantes</label><input class="input" id="class-students" name="alunos" type="number" min="1" max="45" value="30" required /></div>' +
           '</div>' +
           '<div class="field"><label class="field__label" for="class-teacher">Professor responsável</label><input class="input" id="class-teacher" name="professor" placeholder="Nome do professor" required /></div>' +
@@ -2206,16 +2267,21 @@
   }
 
   function updateAttendanceSummary(classId) {
-    var students = state.students[classId] || [];
-    var present = 0, absent = 0, justified = 0;
-    students.forEach(function (st, i) {
-      var a = attendanceFor(classId, i);
-      if (a === 'presente') present++;
-      else if (a === 'ausente') absent++;
-      else justified++;
+    var basePeriod = state.diaryPeriod || 1;
+    var periods = (state.diaryConsecutive && basePeriod < 9) ? [basePeriod, basePeriod + 1] : [basePeriod];
+    var students = state.students[classId] || state.students['2b'] || [];
+    var parts = periods.map(function (period) {
+      var present = 0, absent = 0, justified = 0;
+      students.forEach(function (st, i) {
+        var a = attendanceFor(classId, period, i);
+        if (a === 'presente') present++;
+        else if (a === 'ausente') absent++;
+        else justified++;
+      });
+      return period + 'º: ' + present + ' P · ' + absent + ' F · ' + justified + ' J';
     });
     var summary = $('#att-summary');
-    if (summary) summary.textContent = present + ' presentes · ' + absent + ' faltas · ' + justified + ' justificadas';
+    if (summary) summary.textContent = parts.join('   |   ');
   }
 
   function syncDiaryGrades() {
@@ -2261,6 +2327,7 @@
 
   function logout() {
     confirmDialog('Sair da conta?', 'Você precisará entrar novamente para acessar suas informações.', 'Sair', function () {
+      apiFetch('/api/auth/logout', { method: 'POST' }).catch(function () { /* ignora falhas de rede */ });
       localStorage.removeItem(STORE.session);
       state.session = null;
       state.route = 'inicio';
@@ -2390,13 +2457,21 @@
       var classId = target.dataset.class;
       var idx = target.dataset.idx;
       var status = target.dataset.status;
-      state.attendance[classId + ':' + idx] = status;
+      var period = Number(target.dataset.period) || (state.diaryPeriod || 1);
+      state.attendance[classId + ':' + period + ':' + idx] = status;
+      if (state.diaryConsecutive && period === (state.diaryPeriod || 1) && period < 9) {
+        state.attendance[classId + ':' + (period + 1) + ':' + idx] = status;
+      }
       persistData();
+      if (state.diaryConsecutive) {
+        renderApp();
+        return;
+      }
       var row = target.closest('tr');
       $$('.att-btn', row).forEach(function (btn) {
         btn.classList.remove('is-present', 'is-absent', 'is-justified');
         btn.setAttribute('aria-pressed', 'false');
-        if (btn.dataset.status === status) {
+        if (btn.dataset.status === status && Number(btn.dataset.period) === period) {
           btn.classList.add(status === 'presente' ? 'is-present' : status === 'ausente' ? 'is-absent' : 'is-justified');
           btn.setAttribute('aria-pressed', 'true');
         }
@@ -2409,6 +2484,16 @@
       updateAttendanceSummary(classId);
       return;
     }
+  }
+
+  function uploadFile(file) {
+    if (!file || !file.size) return Promise.resolve(null);
+    var fd = new FormData();
+    fd.append('file', file);
+    return fetch('/api/upload', { method: 'POST', body: fd })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return (d && d.url) ? d.url : null; })
+      .catch(function () { return null; });
   }
 
   function validateForm(form) {
@@ -2463,15 +2548,28 @@
       }
       var btn = $('#login-submit');
       if (btn) { btn.classList.add('is-loading'); btn.disabled = true; }
-      setTimeout(function () {
-        state.session = { role: state.loginRole };
+      apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: user, password: pass, role: state.loginRole })
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+      }).then(function (result) {
+        if (btn) { btn.classList.remove('is-loading'); btn.disabled = false; }
+        if (!result.ok) {
+          setLoginError((result.data && result.data.error) || 'Credenciais inválidas.');
+          return;
+        }
+        state.session = { role: result.data.user.role, token: result.data.token, user: result.data.user };
         try { localStorage.setItem(STORE.session, JSON.stringify(state.session)); } catch (e) { /* armazenamento indisponível */ }
         state.route = 'inicio';
         if (location.hash === '#/inicio') renderApp();
         else location.hash = '#/inicio';
         window.scrollTo(0, 0);
-        toast('Bem-vindo de volta!', 'Login realizado como ' + D.users[state.loginRole].roleLabel + ' (demonstração).');
-      }, 620);
+        toast('Bem-vindo de volta!', 'Login realizado como ' + result.data.user.profile.roleLabel + '.');
+      }).catch(function () {
+        if (btn) { btn.classList.remove('is-loading'); btn.disabled = false; }
+        setLoginError('Não foi possível conectar ao servidor. Verifique se o back-end está em execução.');
+      });
       return;
     }
 
@@ -2481,28 +2579,51 @@
       if (p1.length < 6) { toast('Senha muito curta', 'Use pelo menos 6 caracteres.', 'error'); return; }
       if (p1 !== p2) { toast('As senhas não conferem', 'Confira os campos e tente novamente.', 'error'); return; }
       if (!data.get('termos')) { toast('Aceite as diretrizes', 'É necessário concordar com as diretrizes de uso.', 'error'); return; }
+      var regName = get('nome');
       var regEmail = get('email').toLowerCase();
       var regRole = get('perfil') === 'Professor' ? 'Professor' : 'Aluno';
-      var regLogin = suggestLogin(regEmail);
-      state.accounts.unshift({
-        name: get('nome'),
-        login: regLogin,
-        role: regRole,
-        turma: '—',
-        status: 'Pendente',
-        created: todayStamp(),
-        email: regEmail,
-        document: get('documento')
+      apiFetch('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name: regName, email: regEmail, document: get('documento'), role: regRole })
+      }).then(function (res) {
+        return res.json().then(function (d) { return { ok: res.ok, data: d }; });
+      }).then(function (result) {
+        if (!result.ok) {
+          toast('Não foi possível enviar', (result.data && result.data.error) || 'Tente novamente.', 'error');
+          return;
+        }
+        var regLogin = result.data.login;
+        state.accounts.unshift({
+          name: regName,
+          login: regLogin,
+          role: regRole,
+          turma: '—',
+          status: 'Pendente',
+          created: todayStamp(),
+          email: regEmail,
+          document: get('documento')
+        });
+        persistData();
+        closeModal();
+        toast('Solicitação enviada', 'A secretaria vai confirmar seus dados e liberar o acesso ' + regLogin + '.');
+      }).catch(function () {
+        toast('Servidor indisponível', 'Não foi possível conectar ao back-end.', 'error');
       });
-      persistData();
-      closeModal();
-      toast('Solicitação enviada', 'A secretaria vai confirmar seus dados e liberar o acesso ' + regLogin + '.');
       return;
     }
 
     if (type === 'forgot') {
-      closeModal();
-      toast('Link enviado', 'Se o e-mail estiver cadastrado, você receberá as instruções em instantes.', 'info');
+      var forgotEmail = get('email');
+      apiFetch('/api/auth/forgot', {
+        method: 'POST',
+        body: JSON.stringify({ email: forgotEmail })
+      }).then(function (res) { return res.json(); }).then(function (data) {
+        closeModal();
+        toast('Link enviado', (data && data.message) || 'Se o e-mail estiver cadastrado, você receberá as instruções em instantes.', 'info');
+      }).catch(function () {
+        closeModal();
+        toast('Link enviado', 'Se o e-mail estiver cadastrado, você receberá as instruções em instantes.', 'info');
+      });
       return;
     }
 
@@ -2521,39 +2642,61 @@
       var nova = get('nova');
       if (nova.length < 6) { toast('Senha muito curta', 'A nova senha precisa ter 6 caracteres ou mais.', 'error'); return; }
       if (nova !== get('confirmar')) { toast('As senhas não conferem', 'Repita a nova senha corretamente.', 'error'); return; }
-      closeModal();
-      toast('Senha atualizada', 'Use a nova senha no próximo acesso.');
+      apiFetch('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: get('atual'), newPassword: nova })
+      }).then(function (res) {
+        return res.json().then(function (d) { return { ok: res.ok, data: d }; });
+      }).then(function (result) {
+        if (!result.ok) {
+          toast('Não foi possível alterar', (result.data && result.data.error) || 'Verifique a senha atual.', 'error');
+          return;
+        }
+        closeModal();
+        toast('Senha atualizada', 'Use a nova senha no próximo acesso.');
+      }).catch(function () {
+        toast('Servidor indisponível', 'Não foi possível conectar ao back-end.', 'error');
+      });
       return;
     }
 
     if (type === 'submit-activity') {
       var id = get('id');
-      var activity = state.activities.filter(function (a) { return a.id === id; })[0];
-      if (activity) {
-        if (activity.status === 'atrasada') {
-          closeModal();
-          toast('Prazo encerrado', 'Esta atividade não aceita mais entregas. Procure o professor.', 'error');
-          return;
+      var file = data.get('arquivo');
+      var finalize = function (url) {
+        var activity = state.activities.filter(function (a) { return a.id === id; })[0];
+        if (activity) {
+          if (activity.status === 'atrasada') {
+            closeModal();
+            toast('Prazo encerrado', 'Esta atividade não aceita mais entregas. Procure o professor.', 'error');
+            return;
+          }
+          activity.status = 'entregue';
+          activity.comment = get('comentario');
+          if (url) { activity.attachment = (file && file.name) ? file.name : activity.attachment; activity.attachmentUrl = url; }
+          activity.submittedAt = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') + ' 2026, às ' +
+            new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          notificationsFor('professor').unshift({
+            id: 'np' + Date.now(),
+            type: 'atividade',
+            icon: 'clipboard',
+            title: 'Nova entrega recebida',
+            text: D.users.aluno.name + ' entregou "' + activity.title + '".',
+            time: 'agora',
+            unread: true,
+            route: 'lancamentos'
+          });
         }
-        activity.status = 'entregue';
-        activity.comment = get('comentario');
-        activity.submittedAt = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') + ' 2026, às ' +
-          new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        notificationsFor('professor').unshift({
-          id: 'np' + Date.now(),
-          type: 'atividade',
-          icon: 'clipboard',
-          title: 'Nova entrega recebida',
-          text: D.users.aluno.name + ' entregou "' + activity.title + '".',
-          time: 'agora',
-          unread: true,
-          route: 'lancamentos'
-        });
+        persistData();
+        closeModal();
+        renderApp();
+        toast('Atividade entregue!', 'Sua entrega foi registrada para o professor.');
+      };
+      if (file && file.size) {
+        uploadFile(file).then(finalize);
+      } else {
+        finalize(null);
       }
-      persistData();
-      closeModal();
-      renderApp();
-      toast('Atividade entregue!', 'Sua entrega foi registrada para o professor.');
       return;
     }
 
@@ -2564,51 +2707,62 @@
       var formato = get('formato');
       var valor = get('valor');
       var descricao = get('descricao');
+      var file = data.get('arquivo');
       var cls = D.teacher.classes.filter(function (c) { return c.name === turma; })[0];
       var dueShort = formatShortDate(prazo);
       var dueLong = formatLongDate(prazo);
-      state.published.unshift({
-        id: 'p' + Date.now(),
-        title: titulo,
-        turma: turma,
-        due: dueShort,
-        dueFull: dueLong,
-        delivered: 0,
-        total: cls ? cls.students : 30,
-        status: 'aberta',
-        format: formato,
-        value: valor,
-        description: descricao
-      });
-      if (turma === D.users.aluno.turma) {
-        state.activities.unshift({
-          id: 'a' + Date.now(),
+      var publish = function (url, name) {
+        state.published.unshift({
+          id: 'p' + Date.now(),
           title: titulo,
-          subject: 'matematica',
-          teacher: currentUser().name,
+          turma: turma,
           due: dueShort,
           dueFull: dueLong,
-          status: 'pendente',
-          type: formato,
-          points: valor,
+          delivered: 0,
+          total: cls ? cls.students : 30,
+          status: 'aberta',
+          format: formato,
+          value: valor,
           description: descricao,
-          attachment: null
+          attachment: name || null,
+          attachmentUrl: url || null
         });
-        notificationsFor('aluno').unshift({
-          id: 'no' + Date.now(),
-          type: 'atividade',
-          icon: 'tasks',
-          title: 'Nova atividade de Matemática',
-          text: titulo + ' foi publicada. Entrega até ' + dueShort + '.',
-          time: 'agora',
-          unread: true,
-          route: 'atividades'
-        });
+        if (turma === D.users.aluno.turma) {
+          state.activities.unshift({
+            id: 'a' + Date.now(),
+            title: titulo,
+            subject: 'matematica',
+            teacher: currentUser().name,
+            due: dueShort,
+            dueFull: dueLong,
+            status: 'pendente',
+            type: formato,
+            points: valor,
+            description: descricao,
+            attachment: name || null,
+            attachmentUrl: url || null
+          });
+          notificationsFor('aluno').unshift({
+            id: 'no' + Date.now(),
+            type: 'atividade',
+            icon: 'tasks',
+            title: 'Nova atividade de Matemática',
+            text: titulo + ' foi publicada. Entrega até ' + dueShort + '.',
+            time: 'agora',
+            unread: true,
+            route: 'atividades'
+          });
+        }
+        persistData();
+        closeModal();
+        if (state.route === 'lancamentos' || state.route === 'inicio') renderApp();
+        toast('Atividade publicada', 'A turma ' + turma + ' já pode visualizar a nova atividade.');
+      };
+      if (file && file.size) {
+        uploadFile(file).then(function (url) { publish(url, file.name); });
+      } else {
+        publish(null, null);
       }
-      persistData();
-      closeModal();
-      if (state.route === 'lancamentos' || state.route === 'inicio') renderApp();
-      toast('Atividade publicada', 'A turma ' + turma + ' já pode visualizar a nova atividade.');
       return;
     }
 
@@ -2740,6 +2894,16 @@
       renderApp();
       return;
     }
+    if (t.id === 'diary-period') {
+      state.diaryPeriod = Number(t.value) || 1;
+      renderApp();
+      return;
+    }
+    if (t.dataset && t.dataset.action === 'diary-consecutive') {
+      state.diaryConsecutive = t.checked;
+      renderApp();
+      return;
+    }
     if (t.id === 'filter-role') { setUserFilter(); return; }
     if (t.hasAttribute && t.hasAttribute('data-pref')) {
       state.prefs[t.dataset.pref] = t.checked;
@@ -2791,10 +2955,22 @@
   }
 
   /* ---------- Inicialização ---------- */
+  function loadFromServer() {
+    try {
+      fetch('/api/state').then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (!data || !data.v) return;
+        var keys = ['activities', 'notifications', 'news', 'managedNews', 'accounts', 'classes', 'published', 'students', 'grades', 'attendance'];
+        keys.forEach(function (k) { if (data[k] != null) state[k] = data[k]; });
+        try { renderApp(); } catch (e) { /* view ainda não montada */ }
+      }).catch(function () { /* servidor indisponível */ });
+    } catch (e) { /* fetch indisponível */ }
+  }
+
   function init() {
     var today = todayKey();
     state.day = ['seg', 'ter', 'qua', 'qui', 'sex'].indexOf(today) > -1 ? today : 'seg';
     applyTheme(state.theme);
+    loadFromServer();
 
     document.addEventListener('click', onClick);
     document.addEventListener('submit', onSubmit);
